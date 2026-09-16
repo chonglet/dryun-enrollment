@@ -366,27 +366,62 @@ async function handleStripeWebhook(request, env) {
     return new Response(`Webhook Error: ${err.message}`, { status: 400 });
   }
 
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object;
-    const enrollmentId = session.metadata?.enrollment_id;
-    console.log(`Enrollment ${enrollmentId} paid. Members: ${session.metadata?.member_names}`);
+if (event.type === "checkout.session.completed") {
+  const session = event.data.object;
+  const enrollmentId = session.metadata?.enrollment_id;
 
-    if (enrollmentId) {
-      try {
-        const ts = nowISO();
+  console.log(
+    `Enrollment ${enrollmentId} checkout completed. Members: ${session.metadata?.member_names}`
+  );
+
+  if (enrollmentId) {
+    try {
+      const ts = nowISO();
+      const isPaid = session.payment_status === "paid";
+
+      if (isPaid) {
         await env.DB.prepare(
           `UPDATE enrollments
-           SET payment_status = 'paid', paid_at = ?, stripe_subscription_id = ?,
-               last_payment_status = 'paid', last_payment_at = ?, updated_at = ?
+           SET payment_status = 'paid',
+               paid_at = COALESCE(paid_at, ?),
+               stripe_subscription_id = ?,
+               last_payment_status = 'paid',
+               last_payment_at = ?,
+               updated_at = ?
            WHERE enrollment_id = ?`
         )
-          .bind(ts, session.subscription || null, ts, ts, enrollmentId)
+          .bind(
+            ts,
+            session.subscription || null,
+            ts,
+            ts,
+            enrollmentId
+          )
           .run();
-      } catch (err) {
-        console.error("D1 write failed on stripe webhook (checkout.session.completed):", err);
+      } else {
+        await env.DB.prepare(
+          `UPDATE enrollments
+           SET payment_status = 'pending',
+               stripe_subscription_id = ?,
+               last_payment_status = 'pending',
+               updated_at = ?
+           WHERE enrollment_id = ?`
+        )
+          .bind(
+            session.subscription || null,
+            ts,
+            enrollmentId
+          )
+          .run();
       }
+    } catch (err) {
+      console.error(
+        "D1 write failed on stripe webhook (checkout.session.completed):",
+        err
+      );
     }
   }
+}
 
   if (event.type === "invoice.paid") {
     const invoice = event.data.object;
@@ -401,14 +436,18 @@ async function handleStripeWebhook(request, env) {
           .bind(subscriptionId)
           .first();
 
-        if (existing) {
-          await env.DB.prepare(
-            `UPDATE enrollments
-             SET last_payment_status = 'paid', last_payment_at = ?, updated_at = ?
-             WHERE stripe_subscription_id = ?`
-          )
-            .bind(ts, ts, subscriptionId)
-            .run();
+       if (existing) {
+  await env.DB.prepare(
+    `UPDATE enrollments
+     SET payment_status = 'paid',
+         paid_at = COALESCE(paid_at, ?),
+         last_payment_status = 'paid',
+         last_payment_at = ?,
+         updated_at = ?
+     WHERE stripe_subscription_id = ?`
+  )
+    .bind(ts, ts, ts, subscriptionId)
+    .run();
         } else {
           const subscription = await stripe.subscriptions.retrieve(subscriptionId);
           const meta = subscription.metadata || {};
