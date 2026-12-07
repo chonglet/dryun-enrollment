@@ -1,6 +1,7 @@
-
+]\
 // Single source of truth for membership categories.
 // Adult Founding 21+ / Family Member 10–20.
+// Legacy child category retained for existing payment links.
 
 export const CATEGORIES = {
   adult: {
@@ -27,7 +28,6 @@ export const CATEGORIES = {
   },
 };
 
-
 export function ageFromDOB(dobStr) {
   const dob = new Date(dobStr);
   if (isNaN(dob.getTime())) return null;
@@ -41,7 +41,7 @@ export function ageFromDOB(dobStr) {
 export function categoryForAge(age) {
   if (age === null || Number.isNaN(age)) return null;
   const entry = Object.entries(CATEGORIES).find(
-    ([, c]) => age >= c.minAge && age <= c.maxAge
+    ([, c]) => !c.legacy && age >= c.minAge && age <= c.maxAge
   );
   return entry ? entry[0] : null;
 }
@@ -70,7 +70,7 @@ export function validateAndPriceMembers(members) {
       );
     }
     if (m.isPrimary && categoryKey !== 'adult') {
-      throw new Error('The primary applicant must qualify for the Adult Founding membership.');
+      throw new Error('The primary applicant must be at least 21 years old.');
     }
     return {
       ...m,
@@ -80,9 +80,8 @@ export function validateAndPriceMembers(members) {
     };
   });
 
-  // SignWell needs a real email for every recipient. A minor without
-  // their own address gets the primary adult's email, so the parent
-  // receives and can review that member's agreement too.
+  // SignWell needs a real email for every recipient. A member without
+  // their own address gets the primary adult's email.
   const primaryEmail = priced.find((m) => m.isPrimary)?.email;
   return priced.map((m) => ({
     ...m,
