@@ -1,4 +1,4 @@
-]\
+
 // Single source of truth for membership categories.
 // Adult Founding 21+ / Family Member 10–20.
 // Legacy child category retained for existing payment links.
@@ -80,8 +80,8 @@ export function validateAndPriceMembers(members) {
     };
   });
 
-  // SignWell needs a real email for every recipient. A member without
-  // their own address gets the primary adult's email.
+  // SignWell needs a real email for every recipient.
+  // A member without their own address gets the primary adult's email.
   const primaryEmail = priced.find((m) => m.isPrimary)?.email;
   return priced.map((m) => ({
     ...m,
