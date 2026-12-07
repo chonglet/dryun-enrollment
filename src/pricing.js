@@ -1,7 +1,6 @@
 
- // Single source of truth for membership categories.
- // Adult Founding 21+ / Family Member 10–20.
- // If rates or brackets change, update here.
+// Single source of truth for membership categories.
+// Adult Founding 21+ / Family Member 10–20.
 
 export const CATEGORIES = {
   adult: {
@@ -17,6 +16,14 @@ export const CATEGORIES = {
     maxAge: 20,
     stripePriceEnv: 'STRIPE_PRICE_FAMILY',
     signwellTemplateEnv: 'SIGNWELL_TEMPLATE_FAMILY',
+  },
+  child: {
+    label: 'Child 10–15 (Legacy)',
+    minAge: 10,
+    maxAge: 15,
+    legacy: true,
+    stripePriceEnv: 'STRIPE_PRICE_CHILD',
+    signwellTemplateEnv: 'SIGNWELL_TEMPLATE_CHILD',
   },
 };
 
