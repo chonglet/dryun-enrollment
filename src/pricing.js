@@ -1,30 +1,25 @@
-// Single source of truth for membership categories.
-// Mirrors the table: Adult Founding / Family Member 16-26 / Child 10-15.
-// If rates or brackets change, update here.
+
+ // Single source of truth for membership categories.
+ // Adult Founding 21+ / Family Member 10–20.
+ // If rates or brackets change, update here.
 
 export const CATEGORIES = {
   adult: {
     label: 'Adult Founding',
-    minAge: 27,
+    minAge: 21,
     maxAge: 200,
     stripePriceEnv: 'STRIPE_PRICE_ADULT',
     signwellTemplateEnv: 'SIGNWELL_TEMPLATE_ADULT',
   },
   family: {
-    label: 'Family Member 16–26',
-    minAge: 16,
-    maxAge: 26,
+    label: 'Family Member 10–20',
+    minAge: 10,
+    maxAge: 20,
     stripePriceEnv: 'STRIPE_PRICE_FAMILY',
     signwellTemplateEnv: 'SIGNWELL_TEMPLATE_FAMILY',
   },
-  child: {
-    label: 'Child 10–15',
-    minAge: 10,
-    maxAge: 15,
-    stripePriceEnv: 'STRIPE_PRICE_CHILD',
-    signwellTemplateEnv: 'SIGNWELL_TEMPLATE_CHILD',
-  },
 };
+
 
 export function ageFromDOB(dobStr) {
   const dob = new Date(dobStr);
